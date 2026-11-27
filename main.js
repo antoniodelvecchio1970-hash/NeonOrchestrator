@@ -9,12 +9,17 @@
   const hasGSAP = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
 
   const header = $('.site-header');
+  const backTop = $('#back-top');
   const track = $('#track');
   const cards = $$('.film-card', track);
   const filterCells = $$('.filter-cell[data-filter]');
 
   let lenis = null;
   let currentFilter = 'all';
+  let activeCard = null;
+  let isCaseAnimating = false;
+  let isCaseOpen = false;
+  let hideReticle = () => {};
 
   /* ---------- Lenis + GSAP ---------- */
   if (hasGSAP) {
@@ -30,13 +35,22 @@
   const scrollToY = (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2 }) : window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }));
   const scrollToEl = (el) => scrollToY(el.getBoundingClientRect().top + window.scrollY);
 
-  /* ---------- Header solid dopo hero ---------- */
-  const onScrollHeader = () => header.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.6);
+  /* ---------- Header solid + Back to Top dopo hero ---------- */
+  const menu = $('#menu');
+  const syncBackTop = () => {
+    if (!backTop) return;
+    const show = window.scrollY > window.innerHeight * 0.7 && !menu.classList.contains('is-open') && !isCaseOpen;
+    backTop.classList.toggle('is-visible', show);
+  };
+  const onScrollHeader = () => {
+    header.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.6);
+    syncBackTop();
+  };
   window.addEventListener('scroll', onScrollHeader, { passive: true });
   onScrollHeader();
+  if (backTop) backTop.addEventListener('click', () => scrollToY(0));
 
   /* ---------- Menu overlay ---------- */
-  const menu = $('#menu');
   const trigger = $('.menu-trigger');
   const setMenu = (open) => {
     menu.classList.toggle('is-open', open);
@@ -46,6 +60,7 @@
     trigger.firstElementChild.textContent = open ? 'CHIUDI' : 'MENU';
     if (lenis) open ? lenis.stop() : lenis.start();
     if (open) header.classList.add('is-solid'); else onScrollHeader();
+    syncBackTop();
   };
   trigger.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('is-open')) { setMenu(false); trigger.focus(); } });
@@ -61,7 +76,24 @@
     setTimeout(() => scrollToEl(target), wasOpen ? 380 : 0);
   }));
 
-  /* ---------- Filtri griglia ---------- */
+  /* ---------- Filtri griglia + Reveal allo scroll ---------- */
+  if (hasGSAP && !reduce && cards.length) {
+    gsap.set(cards, { autoAlpha: 0, y: 40, clipPath: 'inset(12% 0% 0% 0%)' });
+    ScrollTrigger.batch(cards, {
+      start: 'top 88%',
+      once: true,
+      onEnter: (batch) => gsap.to(batch, {
+        autoAlpha: 1,
+        y: 0,
+        clipPath: 'inset(0% 0% 0% 0%)',
+        duration: 0.9,
+        stagger: 0.1,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      }),
+    });
+  }
+
   const applyFilter = (f) => {
     currentFilter = f;
     cards.forEach((c) => { c.hidden = !(f === 'all' || c.dataset.cat === f); });
@@ -70,6 +102,14 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    const shown = cards.filter((c) => !c.hidden);
+    if (hasGSAP && !reduce && shown.length) {
+      gsap.fromTo(
+        shown,
+        { autoAlpha: 0, y: 24, clipPath: 'inset(8% 0% 0% 0%)' },
+        { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.65, stagger: 0.06, ease: 'power3.out', overwrite: 'auto' }
+      );
+    }
     if (hasGSAP) ScrollTrigger.refresh();
   };
   filterCells.forEach((b) => b.addEventListener('click', () => {
@@ -77,28 +117,133 @@
     applyFilter(b.dataset.filter);
   }));
 
-  /* ---------- Scheda caso (dialog) ---------- */
-  const dlg = $('#case-dialog');
+  /* ---------- Scheda caso fullscreen (FLIP stile Blue Planet) ---------- */
+  const overlay = $('#case-overlay');
+  const coBackdrop = $('#co-backdrop');
+  const coStage = $('#co-media-stage');
+  const coImg = $('#co-img');
+  const coScrim = $('#co-scrim');
+  const coClose = $('#co-close');
+  const coCat = $('#co-cat');
+  const coKicker = $('#co-kicker');
+  const coTitle = $('#co-title');
+  const coRule = $('#co-rule');
+  const coLower = $('.co-lower', overlay);
+  const coSubhead = $('#co-subhead');
+  const coLead = $('#co-lead');
+  const coCta = $('#co-cta');
+  const coCounter = $('#co-counter');
+  const coIdx = $('#co-idx');
+  const coTotal = $('#co-total');
+
+  const pad = (n) => String(n).padStart(2, '0');
   const catLabel = { brand: 'BRAND IDENTITY', packaging: 'PACKAGING', campagne: 'CAMPAGNE' };
+
   const openCase = (card) => {
+    if (isCaseAnimating || isCaseOpen) return;
+    activeCard = card;
+    hideReticle();
+
+    const visibleCards = cards.filter((c) => !c.hidden);
+    const idx = Math.max(0, visibleCards.indexOf(card));
+    const cat = catLabel[card.dataset.cat] || '';
+
     const img = $('img', card);
-    $('#dlg-img').src = img.currentSrc || img.src;
-    $('#dlg-img').alt = img.alt;
-    $('#dlg-img').style.objectPosition = getComputedStyle(card).getPropertyValue('--pos') || 'center';
-    $('#dlg-cat').textContent = catLabel[card.dataset.cat] || '';
-    $('#dlg-title').textContent = card.dataset.title;
-    $('#dlg-lead').textContent = card.dataset.lead;
+    coImg.src = img.currentSrc || img.src;
+    coImg.alt = img.alt;
+    coImg.style.objectPosition = getComputedStyle(card).getPropertyValue('--pos') || 'center';
+    coCat.textContent = cat;
+    coTitle.textContent = card.dataset.title;
+    coSubhead.textContent = cat ? `${cat} · METRICA` : 'METRICA';
+    coLead.textContent = card.dataset.lead;
+    coIdx.textContent = pad(idx + 1);
+    coTotal.textContent = pad(visibleCards.length);
+
     if (lenis) lenis.stop();
-    dlg.showModal();
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.inert = false;
+    syncBackTop();
+
+    if (!hasGSAP || reduce) {
+      isCaseOpen = true;
+      coBackdrop.style.opacity = '1';
+      coScrim.style.opacity = '1';
+      coClose.focus();
+      return;
+    }
+
+    isCaseAnimating = true;
+    const rect = card.getBoundingClientRect();
+
+    gsap.set(coBackdrop, { autoAlpha: 0 });
+    gsap.set(coStage, { top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+    gsap.set(coScrim, { autoAlpha: 0 });
+    gsap.set([coKicker, coCat, coClose, coCounter], { autoAlpha: 0, y: 0 });
+    gsap.set(coTitle, { autoAlpha: 0, y: 28 });
+    gsap.set(coRule, { scaleX: 0 });
+    gsap.set(coLower, { autoAlpha: 0, y: 20 });
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(coStage, { width: '100vw', height: '100svh' });
+        isCaseAnimating = false;
+        isCaseOpen = true;
+        coClose.focus();
+      },
+    });
+
+    tl.to(coBackdrop, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, 0)
+      .to(coStage, { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight, duration: 0.85, ease: 'power4.inOut' }, 0)
+      .to(coScrim, { autoAlpha: 1, duration: 0.6, ease: 'power2.out' }, 0.25)
+      .to([coKicker, coCat, coClose, coCounter], { autoAlpha: 1, duration: 0.5, ease: 'power2.out' }, 0.55)
+      .to(coTitle, { autoAlpha: 1, y: 0, duration: 0.75, ease: 'power3.out' }, 0.60)
+      .to(coRule, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, 0.72)
+      .to(coLower, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 0.85);
   };
-  const closeCase = () => dlg.open && dlg.close();
-  dlg.addEventListener('close', () => { if (lenis && !menu.classList.contains('is-open')) lenis.start(); });
-  $('#dlg-close').addEventListener('click', closeCase);
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeCase(); });
-  $('#dlg-cta').addEventListener('click', (e) => {
+
+  const finishClose = (onDone) => {
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.inert = true;
+    if (hasGSAP) {
+      gsap.set([coBackdrop, coStage, coScrim, coKicker, coCat, coClose, coCounter, coTitle, coRule, coLower], { clearProps: 'all' });
+    }
+    isCaseAnimating = false;
+    isCaseOpen = false;
+    if (lenis && !menu.classList.contains('is-open')) lenis.start();
+    syncBackTop();
+    hideReticle();
+    if (onDone) onDone();
+    else if (activeCard) activeCard.focus?.();
+  };
+
+  const closeCase = (onDone) => {
+    if (isCaseAnimating || !isCaseOpen) return;
+    if (!hasGSAP || reduce || !activeCard) {
+      finishClose(onDone);
+      return;
+    }
+
+    isCaseAnimating = true;
+    const rect = activeCard.getBoundingClientRect();
+    gsap.set(coStage, { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+
+    const tl = gsap.timeline({ onComplete: () => finishClose(onDone) });
+    tl.to([coKicker, coCat, coClose, coCounter, coTitle, coLower], { autoAlpha: 0, y: -12, duration: 0.35, ease: 'power2.in' }, 0)
+      .to(coRule, { scaleX: 0, duration: 0.35, ease: 'power2.in' }, 0.05)
+      .to(coScrim, { autoAlpha: 0, duration: 0.35, ease: 'power2.in' }, 0.25)
+      .to(coStage, { top: rect.top, left: rect.left, width: rect.width, height: rect.height, duration: 0.75, ease: 'power4.inOut' }, 0.32)
+      .to(coBackdrop, { autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, 0.55);
+  };
+
+  coClose.addEventListener('click', () => closeCase());
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isCaseOpen) closeCase();
+  });
+  coCta.addEventListener('click', (e) => {
     e.preventDefault();
-    closeCase();
-    setTimeout(() => scrollToEl($('#contatti')), 60);
+    closeCase(() => scrollToEl($('#contatti')));
   });
   cards.forEach((c) => {
     $('.film-tag', c).addEventListener('click', () => openCase(c));
@@ -125,15 +270,14 @@
     const xTo = gsap.quickTo(reticle, 'x', { duration: 0.35, ease: 'power3.out' });
     const yTo = gsap.quickTo(reticle, 'y', { duration: 0.35, ease: 'power3.out' });
     let overCard = false;
-    const show = () => { overCard = true; gsap.to(reticle, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'power3.out', overwrite: 'auto' }); };
-    const hide = () => { overCard = false; gsap.to(reticle, { autoAlpha: 0, scale: 0.4, duration: 0.2, overwrite: 'auto' }); };
+    const show = () => { if (isCaseOpen || isCaseAnimating) return; overCard = true; gsap.to(reticle, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'power3.out', overwrite: 'auto' }); };
+    hideReticle = () => { overCard = false; gsap.to(reticle, { autoAlpha: 0, scale: 0.4, duration: 0.2, overwrite: 'auto' }); };
     window.addEventListener('mousemove', (e) => { xTo(e.clientX); yTo(e.clientY); }, { passive: true });
     cards.forEach((c) => {
       c.addEventListener('mouseenter', show);
-      c.addEventListener('mouseleave', hide);
+      c.addEventListener('mouseleave', hideReticle);
     });
-    window.addEventListener('scroll', () => { if (!overCard) hide(); }, { passive: true });
-    dlg.addEventListener('close', hide);
+    window.addEventListener('scroll', () => { if (!overCard) hideReticle(); }, { passive: true });
   }
 
   /* ---------- Bio & Metodo: Text Reveal allo scroll ---------- */

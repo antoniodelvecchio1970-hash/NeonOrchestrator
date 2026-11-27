@@ -132,21 +132,21 @@
   <section class="bio" id="bio" aria-labelledby="bio-title">
     <div class="bio-head">
       <div class="bio-meta">
-        <p class="bio-kicker">CHI SONO &middot; DAL 1992</p>
-        <p class="bio-sub">NAPOLI &middot; ITALIA &amp; ESTERO</p>
+        <p class="bio-kicker">CHI SONO</p>
+        <p class="bio-sub">SHAPING VISUAL EXPERIENCES.</p>
       </div>
-      <h2 class="bio-statement" id="bio-title" data-reveal>Dalla strategia alla forma: il design è il modo in cui un brand si fa scegliere.</h2>
+      <h2 class="bio-statement" id="bio-title" data-reveal>Direzione Artistica. Cultura Visiva. Impatto Estetico.</h2>
     </div>
 
     <div class="bio-body">
       <div class="bio-competences">
-        <h3 class="bio-kicker">AREE DI INTERVENTO</h3>
+        <h3 class="bio-kicker">AREE DI COMPETENZA</h3>
         <ul class="bio-list">
           <li>Direzione Artistica</li>
-          <li>Brand Identity &amp; Sistemi</li>
+          <li>Brand Identity &amp; Logo Design</li>
           <li>Campagne Outdoor &amp; Stampa</li>
           <li>Packaging Design</li>
-          <li>Web Design &amp; Digitale</li>
+          <li>Presenza digitale e WebDesign</li>
           <li>Progettazione Editoriale</li>
           <li>Visual Merchandising</li>
           <li>Consulenza Strategica</li>
@@ -154,23 +154,23 @@
       </div>
 
       <div class="bio-text">
-        <p data-reveal>Sono <strong>Antonio Del Vecchio</strong>, Senior Art Director e Brand Designer. Lavoro da Napoli dal 1992, affiancando aziende in Italia e all'estero nel trasformare ambizioni concrete in identità nitide, credibili e immediatamente riconoscibili.</p>
-        <p data-reveal>Non credo nella grafica che fa rumore per un mese: preferisco il rigore tipografico, le scelte essenziali e i sistemi visivi capaci di reggere il tempo — dal marchio al packaging, dalla campagna outdoor al digitale — unendo mestiere ed evoluzione tecnologica.</p>
+        <p data-reveal>Sono un Art Director e Graphic Designer con sede a Napoli, specializzato nello sviluppo di ecosistemi visivi integrati. Dal 1992 combino <strong>Strategia, Design e Comunicazione</strong> per fare crescere i brand e dargli forma e identità riconoscibili.</p>
+        <p data-reveal>Dalla concezione di interfacce digitali immersive fino alla progettazione di grandi formati per l'outdoor e packaging strutturali, il mio approccio è guidato dalla cura per il dettaglio tipografico, il rigore compositivo e l'impatto visivo assoluto.</p>
       </div>
     </div>
 
     <div class="bio-pillars">
       <div class="bio-pillar">
         <h3>Identità</h3>
-        <p>Marchi, architetture tipografiche e sistemi coordinati costruiti per distinguere un'azienda sul mercato, non per somigliare ai concorrenti.</p>
+        <p>Design system, direzione tipografica e posizionamento per elevare il valore percepito.</p>
       </div>
       <div class="bio-pillar">
         <h3>Comunicazione</h3>
-        <p>Packaging ad alto valore percepito, cataloghi, monografie e campagne visive progettate per farsi notare e restare in memoria.</p>
+        <p>Lanci visivi chiaroscurali, packaging da collezione ed editoria aziendale ad alto impatto.</p>
       </div>
       <div class="bio-pillar">
         <h3>Digitale</h3>
-        <p>Siti editoriali ed ecosistemi digitali rapidi, leggibili e orientati a trasformare l'attenzione in contatti concreti.</p>
+        <p>Esperienze web immersive pensate per guidare i clienti verso richieste qualificate.</p>
       </div>
     </div>
   </section>
@@ -209,17 +209,40 @@
   </div>
 </footer>
 
-<!-- Scheda caso -->
-<dialog class="case-dialog" id="case-dialog" aria-labelledby="dlg-title">
-  <button class="dlg-close" type="button" id="dlg-close" aria-label="Chiudi">CHIUDI &times;</button>
-  <div class="dlg-media"><img id="dlg-img" alt=""></div>
-  <div class="dlg-body">
-    <p class="meta-eyebrow" id="dlg-cat"></p>
-    <h3 class="case-title" id="dlg-title"></h3>
-    <p class="case-lead" id="dlg-lead"></p>
-    <a class="footer-cta footer-cta--sm" href="#contatti" id="dlg-cta">PARLIAMONE &rarr;</a>
+<button class="back-top" id="back-top" type="button" aria-label="Torna in cima">
+  <span aria-hidden="true">&uarr;</span>
+  <span>TOP</span>
+</button>
+
+<!-- Scheda caso fullscreen -->
+<div class="case-overlay" id="case-overlay" role="dialog" aria-modal="true" aria-labelledby="co-title" aria-hidden="true" inert>
+  <div class="co-backdrop" id="co-backdrop"></div>
+  <div class="co-media-stage" id="co-media-stage">
+    <img id="co-img" alt="">
+    <div class="co-scrim" id="co-scrim"></div>
   </div>
-</dialog>
+  <div class="co-ui" id="co-ui">
+    <button class="co-close" type="button" id="co-close" aria-label="Chiudi caso">CHIUDI &times;</button>
+    <p class="co-vertical-cat" id="co-cat"></p>
+    <div class="co-content">
+      <p class="co-kicker" id="co-kicker">CASO STUDIO</p>
+      <h3 class="co-title" id="co-title"></h3>
+      <div class="co-rule" id="co-rule" aria-hidden="true"></div>
+      <div class="co-lower">
+        <div class="co-meta">
+          <p class="co-subhead" id="co-subhead"></p>
+          <p class="co-lead" id="co-lead"></p>
+        </div>
+        <a class="co-cta" href="#contatti" id="co-cta">PARLIAMONE &rarr;</a>
+      </div>
+    </div>
+    <div class="co-counter" id="co-counter" aria-live="polite">
+      <span id="co-idx">01</span>
+      <span class="co-counter-line" aria-hidden="true"></span>
+      <span id="co-total">12</span>
+    </div>
+  </div>
+</div>
 
 <!-- M10 Magnetic Reticle -->
 <div class="reticle" id="reticle" aria-hidden="true"><span>APRI CASO</span></div>
