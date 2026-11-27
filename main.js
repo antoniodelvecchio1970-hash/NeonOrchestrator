@@ -12,10 +12,8 @@
   const backTop = $('#back-top');
   const track = $('#track');
   const cards = $$('.film-card', track);
-  const filterCells = $$('.filter-cell[data-filter]');
 
   let lenis = null;
-  let currentFilter = 'all';
   let activeCard = null;
   let isCaseAnimating = false;
   let isCaseOpen = false;
@@ -48,7 +46,45 @@
   };
   window.addEventListener('scroll', onScrollHeader, { passive: true });
   onScrollHeader();
-  if (backTop) backTop.addEventListener('click', () => scrollToY(0));
+
+  /* ---------- Griglia: Reveal allo scroll + Reset su TOP ---------- */
+  let cardTriggers = [];
+  const setupCardReveal = () => {
+    cardTriggers.forEach((t) => t.kill());
+    cardTriggers = [];
+    if (!hasGSAP || reduce || !cards.length) return;
+    gsap.killTweensOf(cards);
+    gsap.set(cards, { autoAlpha: 0, y: 40, clipPath: 'inset(12% 0% 0% 0%)' });
+    cardTriggers = ScrollTrigger.batch(cards, {
+      start: 'top 88%',
+      once: true,
+      onEnter: (batch) => gsap.to(batch, {
+        autoAlpha: 1,
+        y: 0,
+        clipPath: 'inset(0% 0% 0% 0%)',
+        duration: 0.9,
+        stagger: 0.1,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      }),
+    });
+  };
+  setupCardReveal();
+
+  const resetRevealAfterTop = () => {
+    setupCardReveal();
+    if (hasGSAP) ScrollTrigger.refresh();
+  };
+  if (backTop) {
+    backTop.addEventListener('click', () => {
+      if (lenis) {
+        lenis.scrollTo(0, { duration: 1.2, onComplete: resetRevealAfterTop });
+      } else {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        setTimeout(resetRevealAfterTop, reduce ? 0 : 700);
+      }
+    });
+  }
 
   /* ---------- Menu overlay ---------- */
   const trigger = $('.menu-trigger');
@@ -76,47 +112,6 @@
     setTimeout(() => scrollToEl(target), wasOpen ? 380 : 0);
   }));
 
-  /* ---------- Filtri griglia + Reveal allo scroll ---------- */
-  if (hasGSAP && !reduce && cards.length) {
-    gsap.set(cards, { autoAlpha: 0, y: 40, clipPath: 'inset(12% 0% 0% 0%)' });
-    ScrollTrigger.batch(cards, {
-      start: 'top 88%',
-      once: true,
-      onEnter: (batch) => gsap.to(batch, {
-        autoAlpha: 1,
-        y: 0,
-        clipPath: 'inset(0% 0% 0% 0%)',
-        duration: 0.9,
-        stagger: 0.1,
-        ease: 'power3.out',
-        overwrite: 'auto',
-      }),
-    });
-  }
-
-  const applyFilter = (f) => {
-    currentFilter = f;
-    cards.forEach((c) => { c.hidden = !(f === 'all' || c.dataset.cat === f); });
-    filterCells.forEach((b) => {
-      const on = b.dataset.filter === f;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    const shown = cards.filter((c) => !c.hidden);
-    if (hasGSAP && !reduce && shown.length) {
-      gsap.fromTo(
-        shown,
-        { autoAlpha: 0, y: 24, clipPath: 'inset(8% 0% 0% 0%)' },
-        { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.65, stagger: 0.06, ease: 'power3.out', overwrite: 'auto' }
-      );
-    }
-    if (hasGSAP) ScrollTrigger.refresh();
-  };
-  filterCells.forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.filter === currentFilter) return;
-    applyFilter(b.dataset.filter);
-  }));
-
   /* ---------- Scheda caso fullscreen (FLIP stile Blue Planet) ---------- */
   const overlay = $('#case-overlay');
   const coBackdrop = $('#co-backdrop');
@@ -133,21 +128,17 @@
   const coLead = $('#co-lead');
   const coCta = $('#co-cta');
   const coCounter = $('#co-counter');
+  const coPrev = $('#co-prev');
+  const coNext = $('#co-next');
   const coIdx = $('#co-idx');
   const coTotal = $('#co-total');
 
   const pad = (n) => String(n).padStart(2, '0');
   const catLabel = { brand: 'BRAND IDENTITY', packaging: 'PACKAGING', campagne: 'CAMPAGNE' };
 
-  const openCase = (card) => {
-    if (isCaseAnimating || isCaseOpen) return;
-    activeCard = card;
-    hideReticle();
-
-    const visibleCards = cards.filter((c) => !c.hidden);
-    const idx = Math.max(0, visibleCards.indexOf(card));
+  const populateCase = (card) => {
+    const idx = Math.max(0, cards.indexOf(card));
     const cat = catLabel[card.dataset.cat] || '';
-
     const img = $('img', card);
     coImg.src = img.currentSrc || img.src;
     coImg.alt = img.alt;
@@ -157,7 +148,28 @@
     coSubhead.textContent = cat ? `${cat} · METRICA` : 'METRICA';
     coLead.textContent = card.dataset.lead;
     coIdx.textContent = pad(idx + 1);
-    coTotal.textContent = pad(visibleCards.length);
+    coTotal.textContent = pad(cards.length);
+  };
+
+  const stepCase = (delta) => {
+    if (isCaseAnimating || !isCaseOpen || !activeCard) return;
+    const nextIdx = (cards.indexOf(activeCard) + delta + cards.length) % cards.length;
+    activeCard = cards[nextIdx];
+    populateCase(activeCard);
+    if (hasGSAP && !reduce) {
+      gsap.fromTo(
+        [coImg, coTitle, coLower, coCat],
+        { autoAlpha: 0.2 },
+        { autoAlpha: 1, duration: 0.4, ease: 'power2.out', overwrite: 'auto' }
+      );
+    }
+  };
+
+  const openCase = (card) => {
+    if (isCaseAnimating || isCaseOpen) return;
+    activeCard = card;
+    hideReticle();
+    populateCase(card);
 
     if (lenis) lenis.stop();
     overlay.classList.add('is-open');
@@ -226,6 +238,11 @@
     }
 
     isCaseAnimating = true;
+    gsap.set(activeCard, { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)' });
+    const r0 = activeCard.getBoundingClientRect();
+    if (r0.bottom < 0 || r0.top > window.innerHeight) {
+      activeCard.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
     const rect = activeCard.getBoundingClientRect();
     gsap.set(coStage, { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
 
@@ -238,8 +255,13 @@
   };
 
   coClose.addEventListener('click', () => closeCase());
+  coPrev.addEventListener('click', () => stepCase(-1));
+  coNext.addEventListener('click', () => stepCase(1));
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isCaseOpen) closeCase();
+    if (!isCaseOpen) return;
+    if (e.key === 'Escape') closeCase();
+    else if (e.key === 'ArrowLeft') stepCase(-1);
+    else if (e.key === 'ArrowRight') stepCase(1);
   });
   coCta.addEventListener('click', (e) => {
     e.preventDefault();

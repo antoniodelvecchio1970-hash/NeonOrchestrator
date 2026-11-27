@@ -7,7 +7,7 @@
 <meta name="description" content="Antonio Del Vecchio, Senior Art Director e Brand Designer a Napoli dal 1992. Identità, packaging, campagne e sistemi digitali per brand che vogliono farsi scegliere.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -54,14 +54,10 @@
 
   <!-- OPERE SELEZIONATE — Griglia diretta -->
   <section class="works" id="works" aria-labelledby="works-title">
-    <h2 class="visually-hidden" id="works-title">Opere selezionate</h2>
-
-    <search class="filter-bar" aria-label="Filtra i lavori">
-      <button class="filter-cell is-active" type="button" data-filter="all" aria-pressed="true">TUTTI (<span data-count="all">12</span>)</button>
-      <button class="filter-cell" type="button" data-filter="brand" aria-pressed="false">BRAND IDENTITY</button>
-      <button class="filter-cell" type="button" data-filter="packaging" aria-pressed="false">PACKAGING</button>
-      <button class="filter-cell" type="button" data-filter="campagne" aria-pressed="false">CAMPAGNE</button>
-    </search>
+    <div class="works-intro">
+      <h2 class="works-intro-title" id="works-title">Archivio 2026</h2>
+      <p class="works-intro-copy">Una selezione di identità, packaging e campagne nate dall'equilibrio tra strategia e misura tipografica.<br>Ogni progetto è un sistema visivo costruito per durare e distinguersi nel tempo.</p>
+    </div>
 
     <div class="works-grid" id="track">
 
@@ -237,9 +233,11 @@
       </div>
     </div>
     <div class="co-counter" id="co-counter" aria-live="polite">
+      <button class="co-nav-btn" type="button" id="co-prev" aria-label="Progetto precedente">&larr;</button>
       <span id="co-idx">01</span>
       <span class="co-counter-line" aria-hidden="true"></span>
       <span id="co-total">12</span>
+      <button class="co-nav-btn" type="button" id="co-next" aria-label="Progetto successivo">&rarr;</button>
     </div>
   </div>
 </div>
